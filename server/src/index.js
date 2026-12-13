@@ -10,7 +10,7 @@ const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/quicknote
 app.use(express.json({ limit: '1mb' }));
 app.use('/api/notes', notesRouter);
 app.use((err, _req, res, _next) => {
-  if (err instanceof mongoose.Error.ValidationError) {
+  if (err instanceof mongoose.Error.ValidationError || err instanceof mongoose.Error.CastError) {
     return res.status(400).json({ message: err.message });
   }
   if (err instanceof SyntaxError && 'body' in err) {

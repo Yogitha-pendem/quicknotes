@@ -4,6 +4,23 @@ import Note from '../models/Note.js';
 
 const router = Router();
 const editableFields = ['title', 'content', 'color', 'isPinned'];
+const fieldTypes = {
+  title: 'string',
+  content: 'string',
+  color: 'string',
+  isPinned: 'boolean',
+};
+
+function getBodyError(body, fields) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return 'Request body must be a JSON object.';
+  }
+
+  const invalidField = fields.find(
+    (field) => Object.hasOwn(body, field) && typeof body[field] !== fieldTypes[field],
+  );
+  return invalidField ? `${invalidField} must be a ${fieldTypes[invalidField]}.` : null;
+}
 
 router.get('/', async (_req, res) => {
   const notes = await Note.find().sort({ isPinned: -1, updatedAt: -1 });
@@ -11,6 +28,11 @@ router.get('/', async (_req, res) => {
 });
 
 router.post('/', async (req, res) => {
+  const bodyError = getBodyError(req.body, ['title', 'content', 'color']);
+  if (bodyError) {
+    return res.status(400).json({ message: bodyError });
+  }
+
   const note = await Note.create({
     title: req.body.title,
     content: req.body.content,
@@ -22,6 +44,11 @@ router.post('/', async (req, res) => {
 router.patch('/:id', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ message: 'Invalid note ID.' });
+  }
+
+  const bodyError = getBodyError(req.body, editableFields);
+  if (bodyError) {
+    return res.status(400).json({ message: bodyError });
   }
 
   const changes = Object.fromEntries(
