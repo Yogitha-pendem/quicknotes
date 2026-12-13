@@ -1,0 +1,30 @@
+import mongoose from 'mongoose';
+
+const noteSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: 'Untitled note',
+    },
+    content: {
+      type: String,
+      trim: true,
+      maxlength: 20000,
+      default: '',
+    },
+    color: {
+      type: String,
+      enum: ['lavender', 'mint', 'peach', 'blue', 'rose'],
+      default: 'lavender',
+    },
+    isPinned: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { timestamps: true },
+);
+
+export default mongoose.model('Note', noteSchema);

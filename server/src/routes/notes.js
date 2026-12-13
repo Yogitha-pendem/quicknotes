@@ -1,0 +1,58 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import Note from '../models/Note.js';
+
+const router = Router();
+const editableFields = ['title', 'content', 'color', 'isPinned'];
+
+router.get('/', async (_req, res) => {
+  const notes = await Note.find().sort({ isPinned: -1, updatedAt: -1 });
+  res.json(notes);
+});
+
+router.post('/', async (req, res) => {
+  const note = await Note.create({
+    title: req.body.title,
+    content: req.body.content,
+    color: req.body.color,
+  });
+  res.status(201).json(note);
+});
+
+router.patch('/:id', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid note ID.' });
+  }
+
+  const changes = Object.fromEntries(
+    editableFields
+      .filter((field) => Object.hasOwn(req.body, field))
+      .map((field) => [field, req.body[field]]),
+  );
+  if (Object.keys(changes).length === 0) {
+    return res.status(400).json({ message: 'Provide at least one note field to update.' });
+  }
+
+  const note = await Note.findByIdAndUpdate(req.params.id, changes, {
+    new: true,
+    runValidators: true,
+  });
+  if (!note) {
+    return res.status(404).json({ message: 'Note not found.' });
+  }
+  res.json(note);
+});
+
+router.delete('/:id', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid note ID.' });
+  }
+
+  const note = await Note.findByIdAndDelete(req.params.id);
+  if (!note) {
+    return res.status(404).json({ message: 'Note not found.' });
+  }
+  res.status(204).end();
+});
+
+export default router;
