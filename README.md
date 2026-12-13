@@ -1,49 +1,60 @@
 # QuickNotes
 
-QuickNotes is a MERN notes application: MongoDB stores notes, Express and Node.js provide the API, and React renders the web client. The client is built and served during development with Vite.
+QuickNotes is a MERN notes application. MongoDB stores notes, Node.js and Express provide the API, and React powers the web client, which is developed with Vite.
 
 ## Project structure
 
-- `server/` — Express backend, including the application entry point and the API's routes and models under `server/src/`.
-- `client/` — React frontend, built with Vite. Its UI lives in `client/src/`, with the app entry, reusable components, API module, and stylesheet.
-- `package.json` — npm workspace configuration and root scripts for installing dependencies, running both apps, and building the client.
+- `server/` — Express API. `server/src/index.js` starts the server and connects to MongoDB; `server/src/routes/notes.js` defines note endpoints; `server/src/models/Note.js` defines the Mongoose model.
+- `client/` — React/Vite frontend. `client/src/App.jsx` composes the interface, `client/src/components/` contains the note form, note card, note list, and search/filter components, `client/src/api.js` handles API requests, and `client/src/styles.css` contains the styles.
+- The root `package.json` defines the npm workspaces and scripts for installing dependencies, running the apps, and building the client.
 
 ## Requirements
 
 - Node.js 20.19+ or 22.12+
-- MongoDB running locally, or access to a MongoDB connection string
+- MongoDB running locally, or a MongoDB connection string
 
 ## Install and configure
 
-From the project root, install the workspace dependencies:
+From the project root, install all workspace dependencies:
 
-```sh
+```powershell
 npm install
 ```
 
-Create the backend environment file by copying `server/.env.example` to `server/.env`. The example configures `PORT=5000` and `MONGODB_URI=mongodb://127.0.0.1:27017/quicknotes`. Keep those defaults for a local MongoDB instance, or edit `MONGODB_URI` to use your MongoDB connection string.
+Copy the example server configuration to `server/.env`:
 
-## Run the application
+```powershell
+Copy-Item server/.env.example server/.env
+```
 
-To run both the backend and frontend together, use the root development script:
+The defaults use `PORT=5000` and `MONGODB_URI=mongodb://127.0.0.1:27017/quicknotes`. Start MongoDB locally before running the server, or edit `MONGODB_URI` in `server/.env` to point to your MongoDB instance. The existing server configuration loads this file with dotenv.
 
-```sh
+## Run locally
+
+Run the backend and frontend together from the project root:
+
+```powershell
 npm run dev
 ```
 
-Alternatively, run them in separate terminals from the project root:
+Or run them in separate terminals, both opened at the project root.
 
-```sh
+**Terminal 1 — backend:**
+
+```powershell
 npm run dev --workspace server
 ```
 
-```sh
+**Terminal 2 — frontend:**
+
+```powershell
 npm run dev --workspace client
 ```
 
-The backend API is available at `http://localhost:5000/api/notes`. Open the Vite URL printed in the frontend terminal (normally `http://localhost:5173`). To build the production frontend, run `npm run build` from the project root.
+The API is available at `http://localhost:5000/api/notes`. Open the Vite URL printed in the frontend terminal (normally `http://localhost:5173`). To build the production frontend, run `npm run build` from the project root.
 
 ## CodeZero work completed
 
-- Inspected the existing server and client code.
-- Refactored `client/src/App.jsx` into four components in `client/src/components/`: `NoteForm.jsx`, `NoteCard.jsx`, `NoteList.jsx`, and `SearchFilter.jsx`.
+- Inspected the existing server and client files.
+- Refactored `client/src/App.jsx` into `NoteForm.jsx`, `NoteCard.jsx`, `NoteList.jsx`, and `SearchFilter.jsx` under `client/src/components/`.
+- Added JSON body-shape and field-type validation for POST and PATCH requests, and mapped Mongoose cast errors to HTTP 400 responses. No CORS was added, and the existing dotenv configuration was left unchanged.
