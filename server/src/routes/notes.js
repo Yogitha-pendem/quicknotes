@@ -3,11 +3,13 @@ import mongoose from 'mongoose';
 import Note from '../models/Note.js';
 
 const router = Router();
-const editableFields = ['title', 'content', 'color', 'isPinned'];
+const priorities = ['low', 'medium', 'high'];
+const editableFields = ['title', 'content', 'color', 'priority', 'isPinned'];
 const fieldTypes = {
   title: 'string',
   content: 'string',
   color: 'string',
+  priority: 'string',
   isPinned: 'boolean',
 };
 
@@ -19,7 +21,13 @@ function getBodyError(body, fields) {
   const invalidField = fields.find(
     (field) => Object.hasOwn(body, field) && typeof body[field] !== fieldTypes[field],
   );
-  return invalidField ? `${invalidField} must be a ${fieldTypes[invalidField]}.` : null;
+  if (invalidField) {
+    return `${invalidField} must be a ${fieldTypes[invalidField]}.`;
+  }
+  if (Object.hasOwn(body, 'priority') && !priorities.includes(body.priority)) {
+    return 'priority must be low, medium, or high.';
+  }
+  return null;
 }
 
 router.get('/', async (_req, res) => {
@@ -28,7 +36,7 @@ router.get('/', async (_req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const bodyError = getBodyError(req.body, ['title', 'content', 'color']);
+  const bodyError = getBodyError(req.body, ['title', 'content', 'color', 'priority']);
   if (bodyError) {
     return res.status(400).json({ message: bodyError });
   }
@@ -37,6 +45,7 @@ router.post('/', async (req, res) => {
     title: req.body.title,
     content: req.body.content,
     color: req.body.color,
+    priority: req.body.priority,
   });
   res.status(201).json(note);
 });

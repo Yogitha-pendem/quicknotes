@@ -19,6 +19,11 @@ const noteSchema = new mongoose.Schema(
       enum: ['lavender', 'mint', 'peach', 'blue', 'rose'],
       default: 'lavender',
     },
+    priority: {
+      type: String,
+      enum: ['low', 'medium', 'high'],
+      default: 'medium',
+    },
     isPinned: {
       type: Boolean,
       default: false,

@@ -6,6 +6,7 @@ export default function NoteList({
   loading,
   search,
   activeFilter,
+  priorityFilter,
   formatDate,
   onOpen,
   onTogglePin,
@@ -34,8 +35,8 @@ export default function NoteList({
   return (
     <div className="empty-state">
       <div className="empty-illustration"><FileText size={25} /></div>
-      <h2>{search ? 'No notes found' : activeFilter === 'pinned' ? 'Nothing pinned yet' : 'A fresh page'}</h2>
-      <p>{search ? 'Try another search to find what you need.' : activeFilter === 'pinned' ? 'Pin a note and it will be easy to find here.' : 'Start with a quick note. Your next big idea is waiting.'}</p>
+      <h2>{search || priorityFilter !== 'all' ? 'No notes found' : activeFilter === 'pinned' ? 'Nothing pinned yet' : 'A fresh page'}</h2>
+      <p>{search || priorityFilter !== 'all' ? 'Try another search or priority to find what you need.' : activeFilter === 'pinned' ? 'Pin a note and it will be easy to find here.' : 'Start with a quick note. Your next big idea is waiting.'}</p>
       {!search && activeFilter === 'all' && <button className="text-button" onClick={onCreate}><Plus size={16} /> Write your first note</button>}
     </div>
   );

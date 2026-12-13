@@ -33,6 +33,17 @@ export default function NoteForm({
           placeholder="Start writing here..."
           maxLength={20000}
         />
+        <label className="priority-control">
+          Priority
+          <select
+            value={note.priority || 'medium'}
+            onChange={(event) => onChange({ ...note, priority: event.target.value })}
+          >
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
         <div className="editor-bottom">
           <div className="color-picker" aria-label="Note color">
             {colors.map((color) => (

@@ -6,7 +6,7 @@ import NoteList from './components/NoteList.jsx';
 import SearchFilter from './components/SearchFilter.jsx';
 
 const colors = ['lavender', 'mint', 'peach', 'blue', 'rose'];
-const blankNote = { title: '', content: '', color: 'lavender' };
+const blankNote = { title: '', content: '', color: 'lavender', priority: 'medium' };
 
 function formatDate(value) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(value));
@@ -15,6 +15,7 @@ function formatDate(value) {
 export default function App() {
   const [notes, setNotes] = useState([]);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState(null);
   const [error, setError] = useState('');
@@ -32,11 +33,13 @@ export default function App() {
     const query = search.trim().toLowerCase();
     return notes.filter((note) => {
       const matchesFilter = activeFilter === 'all' || note.isPinned;
+      const matchesPriority =
+        priorityFilter === 'all' || (note.priority || 'medium') === priorityFilter;
       const matchesSearch =
         !query || `${note.title} ${note.content}`.toLowerCase().includes(query);
-      return matchesFilter && matchesSearch;
+      return matchesFilter && matchesPriority && matchesSearch;
     });
-  }, [activeFilter, notes, search]);
+  }, [activeFilter, notes, priorityFilter, search]);
 
   async function togglePin(note) {
     setError('');
@@ -58,6 +61,7 @@ export default function App() {
       title: editor.title.trim() || 'Untitled note',
       content: editor.content,
       color: editor.color,
+      priority: editor.priority || 'medium',
     };
     try {
       const saved = editor._id
@@ -147,13 +151,20 @@ export default function App() {
             </button>
           </div>
 
-          <SearchFilter search={search} onSearchChange={setSearch} count={visibleNotes.length} />
+          <SearchFilter
+            search={search}
+            onSearchChange={setSearch}
+            priority={priorityFilter}
+            onPriorityChange={setPriorityFilter}
+            count={visibleNotes.length}
+          />
 
           {error && <div className="error-banner" role="alert">{error}</div>}
           <NoteList
             notes={visibleNotes}
             loading={loading}
             search={search}
+            priorityFilter={priorityFilter}
             activeFilter={activeFilter}
             formatDate={formatDate}
             onOpen={openNote}
