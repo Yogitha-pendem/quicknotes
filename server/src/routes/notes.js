@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import Note from '../models/Note.js';
+import requireAuth from '../middleware/requireAuth.js';
 
 const router = Router();
+router.use(requireAuth);
 const priorities = ['low', 'medium', 'high'];
 const editableFields = ['title', 'content', 'color', 'priority', 'isPinned'];
 const fieldTypes = {
@@ -30,8 +32,8 @@ function getBodyError(body, fields) {
   return null;
 }
 
-router.get('/', async (_req, res) => {
-  const notes = await Note.find().sort({ isPinned: -1, updatedAt: -1 });
+router.get('/', async (req, res) => {
+  const notes = await Note.find({ userId: req.userId }).sort({ isPinned: -1, updatedAt: -1 });
   res.json(notes);
 });
 
@@ -42,6 +44,7 @@ router.post('/', async (req, res) => {
   }
 
   const note = await Note.create({
+    userId: req.userId,
     title: req.body.title,
     content: req.body.content,
     color: req.body.color,
@@ -69,7 +72,7 @@ router.patch('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Provide at least one note field to update.' });
   }
 
-  const note = await Note.findByIdAndUpdate(req.params.id, changes, {
+  const note = await Note.findOneAndUpdate({ _id: req.params.id, userId: req.userId }, changes, {
     new: true,
     runValidators: true,
   });
@@ -84,7 +87,7 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ message: 'Invalid note ID.' });
   }
 
-  const note = await Note.findByIdAndDelete(req.params.id);
+  const note = await Note.findOneAndDelete({ _id: req.params.id, userId: req.userId });
   if (!note) {
     return res.status(404).json({ message: 'Note not found.' });
   }

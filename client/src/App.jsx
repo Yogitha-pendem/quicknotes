@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FileText, Menu, Pin, Plus, Sparkles } from 'lucide-react';
+import { FileText, Pin, Plus, Sparkles } from 'lucide-react';
 import { createNote, deleteNote, getNotes, updateNote } from './api.js';
+import AuthForm from './components/AuthForm.jsx';
 import NoteForm from './components/NoteForm.jsx';
 import NoteList from './components/NoteList.jsx';
 import SearchFilter from './components/SearchFilter.jsx';
@@ -12,7 +13,23 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(value));
 }
 
+function getStoredUser() {
+  try {
+    const user = JSON.parse(sessionStorage.getItem('quicknotes-user') || 'null');
+    if (!sessionStorage.getItem('quicknotes-token')) {
+      sessionStorage.removeItem('quicknotes-user');
+      return null;
+    }
+    return user;
+  } catch {
+    sessionStorage.removeItem('quicknotes-token');
+    sessionStorage.removeItem('quicknotes-user');
+    return null;
+  }
+}
+
 export default function App() {
+  const [user, setUser] = useState(getStoredUser);
   const [notes, setNotes] = useState([]);
   const [activeFilter, setActiveFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -23,11 +40,44 @@ export default function App() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    if (!user) {
+      setNotes([]);
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+    setLoading(true);
     getNotes()
-      .then(setNotes)
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((result) => {
+        if (active) setNotes(result);
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  function handleAuthenticated(session) {
+    sessionStorage.setItem('quicknotes-token', session.token);
+    sessionStorage.setItem('quicknotes-user', JSON.stringify(session.user));
+    setError('');
+    setUser(session.user);
+  }
+
+  function signOut() {
+    sessionStorage.removeItem('quicknotes-token');
+    sessionStorage.removeItem('quicknotes-user');
+    setNotes([]);
+    setEditor(null);
+    setUser(null);
+  }
 
   const visibleNotes = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -40,6 +90,8 @@ export default function App() {
       return matchesFilter && matchesPriority && matchesSearch;
     });
   }, [activeFilter, notes, priorityFilter, search]);
+
+  if (!user) return <AuthForm onAuthenticated={handleAuthenticated} />;
 
   async function togglePin(note) {
     setError('');
@@ -127,9 +179,8 @@ export default function App() {
             <p>A little space for your big ideas.</p>
           </div>
           <div className="profile">
-            <div className="avatar">Q</div>
-            <div><strong>My workspace</strong><small>Personal space</small></div>
-            <Menu size={17} className="profile-menu" />
+            <div className="avatar">{user.name?.[0]?.toUpperCase() || 'Q'}</div>
+            <div><strong>{user.name}</strong><small>{user.email}</small></div>
           </div>
         </div>
       </aside>
@@ -137,7 +188,10 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> <strong>{activeFilter === 'all' ? 'All notes' : 'Pinned'}</strong></div>
-          <div className="topbar-date">{new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</div>
+          <div className="topbar-actions">
+            <div className="topbar-date">{new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date())}</div>
+            <button type="button" className="signout-button" onClick={signOut}>Sign out</button>
+          </div>
         </header>
         <section className="notes-section">
           <div className="page-heading">
