@@ -1,17 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowUpRight,
-  Check,
-  FileText,
-  Menu,
-  Pin,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { FileText, Menu, Pin, Plus, Sparkles } from 'lucide-react';
 import { createNote, deleteNote, getNotes, updateNote } from './api.js';
+import NoteForm from './components/NoteForm.jsx';
+import NoteList from './components/NoteList.jsx';
+import SearchFilter from './components/SearchFilter.jsx';
 
 const colors = ['lavender', 'mint', 'peach', 'blue', 'rose'];
 const blankNote = { title: '', content: '', color: 'lavender' };
@@ -96,6 +88,16 @@ export default function App() {
     }
   }
 
+  function createNewNote() {
+    setError('');
+    setEditor({ ...blankNote });
+  }
+
+  function openNote(note) {
+    setError('');
+    setEditor({ ...note });
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -103,7 +105,7 @@ export default function App() {
           <span className="brand-mark"><FileText size={19} strokeWidth={2.2} /></span>
           <span>quick<span>notes</span></span>
         </a>
-        <button className="new-note-button" onClick={() => { setError(''); setEditor({ ...blankNote }); }}>
+        <button className="new-note-button" onClick={createNewNote}>
           <Plus size={18} /> New note <span className="shortcut">N</span>
         </button>
         <p className="nav-label">WORKSPACE</p>
@@ -140,74 +142,38 @@ export default function App() {
               <h1>{activeFilter === 'all' ? 'Your notes' : 'Pinned notes'}<span className="title-dot">.</span></h1>
               <p className="subtitle">Catch the thought before it floats away.</p>
             </div>
-            <button className="primary-button" onClick={() => { setError(''); setEditor({ ...blankNote }); }}>
+            <button className="primary-button" onClick={createNewNote}>
               <Plus size={18} /> Create a note
             </button>
           </div>
 
-          <div className="toolbar">
-            <div className="search-box">
-              <Search size={17} />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search your notes..." aria-label="Search notes" />
-              {search && <button className="clear-search" onClick={() => setSearch('')} aria-label="Clear search"><X size={15} /></button>}
-            </div>
-            <span className="note-count">{visibleNotes.length} {visibleNotes.length === 1 ? 'note' : 'notes'}</span>
-          </div>
+          <SearchFilter search={search} onSearchChange={setSearch} count={visibleNotes.length} />
 
           {error && <div className="error-banner" role="alert">{error}</div>}
-          {loading ? (
-            <div className="empty-state"><div className="loader" /><p>Getting your notes...</p></div>
-          ) : visibleNotes.length ? (
-            <div className="notes-grid">
-              {visibleNotes.map((note) => (
-                <article className={`note-card color-${note.color}`} key={note._id} onClick={() => { setError(''); setEditor({ ...note }); }}>
-                  <div className="note-card-top">
-                    <span className="note-date">{formatDate(note.updatedAt)}</span>
-                    <button className={`icon-button pin-button ${note.isPinned ? 'pinned' : ''}`} onClick={(event) => { event.stopPropagation(); togglePin(note); }} aria-label={note.isPinned ? 'Unpin note' : 'Pin note'}>
-                      <Pin size={16} />
-                    </button>
-                  </div>
-                  <h2>{note.title || 'Untitled note'}</h2>
-                  <p className="note-excerpt">{note.content || 'No additional text'}</p>
-                  <div className="note-card-footer"><span>Open note <ArrowUpRight size={14} /></span><span className="card-dot" /></div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <div className="empty-illustration"><FileText size={25} /></div>
-              <h2>{search ? 'No notes found' : activeFilter === 'pinned' ? 'Nothing pinned yet' : 'A fresh page'}</h2>
-              <p>{search ? 'Try another search to find what you need.' : activeFilter === 'pinned' ? 'Pin a note and it will be easy to find here.' : 'Start with a quick note. Your next big idea is waiting.'}</p>
-              {!search && activeFilter === 'all' && <button className="text-button" onClick={() => setEditor({ ...blankNote })}><Plus size={16} /> Write your first note</button>}
-            </div>
-          )}
+          <NoteList
+            notes={visibleNotes}
+            loading={loading}
+            search={search}
+            activeFilter={activeFilter}
+            formatDate={formatDate}
+            onOpen={openNote}
+            onTogglePin={togglePin}
+            onCreate={createNewNote}
+          />
         </section>
         <footer className="page-footer"><span><span className="footer-status" /> All changes saved</span><span>Made for the thoughts that matter.</span></footer>
       </main>
 
       {editor && (
-        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditor(null); }}>
-          <form className={`editor-modal color-${editor.color}`} onSubmit={saveNote}>
-            <div className="editor-top">
-              <span className="editor-label">{editor._id ? 'EDIT NOTE' : 'NEW NOTE'}</span>
-              <button type="button" className="icon-button close-button" onClick={() => setEditor(null)} aria-label="Close editor"><X size={19} /></button>
-            </div>
-            <input className="editor-title" value={editor.title} onChange={(event) => setEditor({ ...editor, title: event.target.value })} placeholder="Give your note a title..." maxLength={120} autoFocus />
-            <textarea className="editor-content" value={editor.content} onChange={(event) => setEditor({ ...editor, content: event.target.value })} placeholder="Start writing here..." maxLength={20000} />
-            <div className="editor-bottom">
-              <div className="color-picker" aria-label="Note color">
-                {colors.map((color) => (
-                  <button type="button" key={color} className={`color-swatch color-${color} ${editor.color === color ? 'selected' : ''}`} onClick={() => setEditor({ ...editor, color })} aria-label={`Set ${color} color`} />
-                ))}
-              </div>
-              <div className="editor-actions">
-                {editor._id && <button type="button" className="icon-button delete-button" onClick={removeNote} aria-label="Delete note"><Trash2 size={17} /></button>}
-                <button type="button" className="cancel-button" onClick={() => setEditor(null)}>Cancel</button>
-                <button className="save-button" disabled={saving}>{saving ? 'Saving...' : <><Check size={16} /> Save note</>}</button>
-              </div>
-            </div>
-          </form>
-        </div>
+        <NoteForm
+          note={editor}
+          colors={colors}
+          saving={saving}
+          onChange={setEditor}
+          onSave={saveNote}
+          onClose={() => setEditor(null)}
+          onDelete={removeNote}
+        />
       )}
     </div>
   );
